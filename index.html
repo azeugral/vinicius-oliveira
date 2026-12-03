@@ -17,7 +17,7 @@
 <link rel="preload" href="fonts/rozha.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/h/p001s8.webp" as="image">
-<link rel="stylesheet" href="css/site.css?v=1">
+<link rel="stylesheet" href="css/site.css?v=2">
 </head>
 <body>
 <header class="topo" id="topo">
@@ -35,33 +35,16 @@
 
 <main>
 <section class="hero" id="inicio">
-  <h1 class="sr">Vinicius Oliveira, tatuador old school, fine line e black &amp; grey em Lisboa</h1>
-  <div class="palco">
-    <div class="lado lado-e">
-      <p class="nome" aria-hidden="true">Vinicius</p>
-      <dl class="ficha" id="fichaA">
-        <dt>A peça</dt>
-        <dd class="f-t">Indígena de cocar</dd>
-        <dd class="f-s">Old school colorido</dd>
-      </dl>
+  <div class="pin">
+    <h1 class="nome"><span class="sr">Vinicius Oliveira, tatuador old school, fine line e black &amp; grey em Lisboa</span><span class="letras" id="letras" aria-hidden="true">Vinicius Oliveira</span></h1>
+    <div class="mesa">
+      <div class="ala ala-e" id="alaE"></div>
+      <figure class="quadro" aria-label="Tatuagens de old school"><div class="q-janela" id="qJanela"></div></figure>
+      <div class="ala ala-d" id="alaD"></div>
     </div>
-    <figure class="quadro" aria-label="Tatuagens de Vinicius Oliveira">
-      <div class="q-janela" id="qJanela">
-        <img src="img/h/p001s8.webp" alt="Indígena de cocar num círculo vermelho tatuada no braço" width="1200" height="1500" fetchpriority="high">
-      </div>
-    </figure>
-    <div class="lado lado-d">
-      <p class="nome" aria-hidden="true">Oliveira</p>
-      <dl class="ficha" id="fichaB">
-        <dt>Na pele</dt>
-        <dd class="f-t">Braço</dd>
-        <dd class="f-s">Traço forte e cor sólida</dd>
-      </dl>
-    </div>
-  </div>
-  <div class="hero-base">
-    <p class="frase"><span>Old school com sotaque de Lisboa</span><span class="sep"> · </span><span>Benfica · Lisboa</span></p>
-    <div class="bts"><a class="bt bt-cor" href="#marcar">Pedir orçamento</a><a class="bt bt-linha" href="#trabalhos">Ver trabalhos</a></div>
+    <div class="trilho" aria-hidden="true"><span id="trilho"></span></div>
+    <div class="ficha" id="ficha" aria-live="polite"><b class="f-t">Indígena de cocar</b><span class="f-s">Old school colorido · Braço</span></div>
+    <div class="bts"><a class="bt bt-cor" href="#marcar"><span class="lg">Pedir&nbsp;</span>orçamento</a><a class="bt bt-linha" href="#trabalhos"><span class="lg">Ver&nbsp;</span>trabalhos</a></div>
   </div>
 </section>
 
@@ -90,7 +73,7 @@
 <section class="sec sobre" id="sobre">
   <div class="cab rev">
     <p class="chapeu">O tatuador</p>
-    <h2>Vinicius Oliveira</h2>
+    <h2>Brasileiro, de casa em Lisboa</h2>
   </div>
   <div class="sobre-in">
     <figure class="s-foto rev"><img src="img/x/sobre.webp" alt="Retrato de Vinicius Oliveira, tatuador brasileiro em Lisboa" width="960" height="1200"></figure>
@@ -201,8 +184,8 @@
 </main>
 
 <footer class="rodape">
-  <p class="r-nome">Vinicius Oliveira</p>
-  <p>Tattoo · Benfica · Lisboa</p>
+  <p class="r-nome">Tattoo · Lisboa</p>
+  <p>Ms Tattoo Studio · Benfica</p>
   <p class="ass">Site por <a href="https://lrgz.com.br" target="_blank" rel="noopener">L R G Z</a></p>
 </footer>
 
@@ -214,6 +197,6 @@
 </div>
 
 <script src="js/obras.js?v=1"></script>
-<script src="js/main.js?v=1"></script>
+<script src="js/main.js?v=2"></script>
 </body>
 </html>
