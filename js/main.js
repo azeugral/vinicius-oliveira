@@ -14,19 +14,29 @@
     { n: 'p229s1', f: [.3, .5], z: 3.0, alt: 'Mulher de capacete num círculo vermelho tatuada no braço', a: ['Dama de capacete', 'Old school colorido'], b: ['Braço', 'Círculo vermelho'] },
     { n: 'p057s1', f: [.5, .38], z: 3.0, alt: 'Marinheira com leme tatuada no braço', a: ['Marinheira', 'Old school colorido'], b: ['Braço', 'Leme e corda'] }
   ];
-  /* painel de azulejo: 8x10 azulejos com duas faces; cada peça chega a cobalto, vira em onda do centro e coze até à cor */
+  /* painel de azulejo: azulejos com duas faces; cada peça chega a cobalto, vira em onda do centro e coze até à cor.
+     No celular: 4x5 azulejos e imagens menores (mesmo efeito, um quarto das camadas). */
+  var leve = matchMedia('(max-width:900px),(pointer:coarse)').matches;
   var N = OBRAS_H.length, azul = d.getElementById('azul'), painel = d.getElementById('painel');
-  var ficha = d.getElementById('ficha'), brilho = d.getElementById('brilho'), C = 8, L = 10;
+  var ficha = d.getElementById('ficha'), brilho = d.getElementById('brilho');
+  var C = leve ? 4 : 8, L = leve ? 5 : 10, DA = leve ? 'img/azm/' : 'img/az/', DC = leve ? 'img/hm/' : 'img/h/';
   var mx = (C - 1) / 2, my = (L - 1) / 2, dmax = Math.sqrt(mx * mx + my * my), h = '';
   for (var y = 0; y < L; y++) for (var x = 0; x < C; x++) {
     var dd = Math.sqrt((x - mx) * (x - mx) + (y - my) * (y - my)) / dmax;
     h += '<i class="t" style="--x:' + x + ';--y:' + y + ';--d:' + (dd * .38).toFixed(3) + '"><b class="f"><u class="az"></u><u class="cor"></u></b><b class="v"><u class="az"></u><u class="cor"></u></b></i>';
   }
+  azul.style.setProperty('--c', C); azul.style.setProperty('--l', L);
   azul.innerHTML = h;
+  function url(dir, k) { return new URL(dir + OBRAS_H[k].n + '.webp', location.href).href; }
+  var cache = {};
+  function baixa(src) {
+    if (!cache[src]) { var i = new Image(); i.decoding = 'async'; i.src = src; cache[src] = i.decode ? i.decode().catch(function () {}) : new Promise(function (r) { i.onload = i.onerror = r; }); }
+    return cache[src];
+  }
+  function pronta(k) { return Promise.all([baixa(url(DA, k)), baixa(url(DC, k))]); }
   function poe(face, k) {
-    var n = OBRAS_H[k].n;
-    azul.style.setProperty('--az' + face, 'url(' + new URL('img/az/' + n + '.webp', location.href).href + ')');
-    azul.style.setProperty('--cor' + face, 'url(' + new URL('img/h/' + n + '.webp', location.href).href + ')');
+    azul.style.setProperty('--az' + face, 'url(' + url(DA, k) + ')');
+    azul.style.setProperty('--cor' + face, 'url(' + url(DC, k) + ')');
   }
   function passa() { brilho.classList.remove('passa'); void brilho.offsetWidth; brilho.classList.add('passa'); }
   function fichaDe(k) {
@@ -35,16 +45,15 @@
     setTimeout(function () { ficha.innerHTML = '<b>' + o.a[0] + '</b>Old school · ' + o.b[0]; ficha.classList.remove('troca'); }, 260);
     painel.setAttribute('aria-label', o.alt);
   }
-  /* nome: letras sobem do centro para as pontas enquanto a faixa se desenrola */
+  /* nome: letras acendem do centro para as pontas enquanto a faixa se desenrola */
   var letras = d.getElementById('letras'), txt = letras.textContent, meio = (txt.length - 1) / 2;
   letras.textContent = '';
   txt.split('').forEach(function (ch, i) {
-    var s = d.createElement('span'); s.className = 'l'; s.textContent = ch === ' ' ? ' ' : ch;
-    s.style.transitionDelay = (0.55 + Math.abs(i - meio) * 0.03) + 's'; letras.appendChild(s);
+    var s = d.createElementNS('http://www.w3.org/2000/svg', 'tspan'); s.setAttribute('class', 'l'); s.textContent = ch;
+    s.style.transitionDelay = (0.6 + Math.abs(i - meio) * 0.035) + 's'; letras.appendChild(s);
   });
   poe('F', 0);
   var atual = 0, face = 'F', timer = 0, visivel = true;
-  OBRAS_H.forEach(function (o) { var a = new Image(); a.src = 'img/az/' + o.n + '.webp'; });
   function proxima() {
     var k = (atual + 1) % N, nova = face === 'F' ? 'V' : 'F';
     hero.classList.add('ciclo');
@@ -56,21 +65,31 @@
     fichaDe(k);
     setTimeout(function () { azul.classList.remove('cru' + nova); }, 620);
     setTimeout(passa, 1250);
+    setTimeout(function () { pronta((k + 1) % N); }, 2000); /* a seguinte desce e decodifica com o painel parado */
     atual = k; face = nova;
   }
-  function ciclo() { clearTimeout(timer); timer = setTimeout(function () { if (visivel && !d.hidden) proxima(); ciclo(); }, 5200); }
+  /* só vira quando a peça seguinte já está decodificada: nada de azulejo vazio nem engasgo */
+  function ciclo() {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      if (!visivel || d.hidden) return ciclo();
+      pronta((atual + 1) % N).then(function () { proxima(); ciclo(); });
+    }, 5200);
+  }
   if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { visivel = es[0].isIntersecting; }).observe(hero);
-  var cor0 = new Image(); cor0.src = 'img/h/' + OBRAS_H[0].n + '.webp';
-  requestAnimationFrame(function () {
-    setTimeout(function () {
-      hero.classList.add('pronto');
-      if (reduz) { azul.classList.remove('cruF'); return; }
-      setTimeout(function () { azul.classList.remove('cruF'); }, 560);
-      setTimeout(passa, 1150);
-      OBRAS_H.forEach(function (o) { var a = new Image(); a.src = 'img/h/' + o.n + '.webp'; });
-      ciclo();
-    }, 30);
-  });
+  function comeca() {
+    if (hero.classList.contains('pronto')) return;
+    hero.classList.add('pronto');
+    if (reduz) { azul.classList.remove('cruF'); return; }
+    setTimeout(function () { pronta(0).then(function () { azul.classList.remove('cruF'); }); }, 560);
+    setTimeout(passa, 1150);
+    setTimeout(function () { pronta(1); }, 1900);
+    ciclo();
+  }
+  /* entra quando a 1.ª peça a cobalto está pronta (no máximo 0,9 s de espera) */
+  baixa(url(DA, 0)).then(function () { requestAnimationFrame(comeca); });
+  baixa(url(DC, 0));
+  setTimeout(comeca, 900);
 
   /* ---------- topo e gaveta ---------- */
   var topo = d.getElementById('topo'), gav = d.getElementById('gaveta'), burger = d.getElementById('burger');
@@ -86,13 +105,20 @@
   }, { rootMargin: '0px 0px -6% 0px' });
   function observar() { d.querySelectorAll('.rev:not(.vis),.item:not(.vis)').forEach(function (el) { io.observe(el); }); }
 
+  /* fotos abaixo do hero só descem depois da entrada dele (1,6 s ou primeiro gesto): o celular fica livre para o painel */
+  var solto = false;
+  function solta() { d.querySelectorAll('.item:not(.sai) img[data-src],.fl img[data-src]').forEach(function (im) { im.src = im.dataset.src; im.removeAttribute('data-src'); }); }
+  function libera() { if (solto) return; solto = true; solta(); }
+  setTimeout(libera, 1600);
+  ['scroll', 'touchstart', 'keydown', 'pointerdown'].forEach(function (ev) { addEventListener(ev, libera, { once: true, passive: true }); });
+
   /* ---------- portfólio ---------- */
   var grade = d.getElementById('grade'), mais = d.getElementById('mais'), filtro = 'todos';
   var passoN = matchMedia('(max-width:640px)').matches ? 12 : 24, limite = passoN;
   OBRAS.forEach(function (p, i) {
     var f = d.createElement('figure'); f.className = 'item'; f.tabIndex = 0; f.dataset.i = i;
     f.setAttribute('role', 'button'); f.setAttribute('aria-label', 'Ampliar: ' + p.t);
-    f.innerHTML = '<div class="fr"><img src="img/p/' + p.c + '.webp" alt="' + p.t + ', tatuagem de Vinicius Oliveira" width="720" height="900"></div>';
+    f.innerHTML = '<div class="fr"><img data-src="img/p/' + p.c + '.webp" decoding="async" alt="' + p.t + ', tatuagem de Vinicius Oliveira" width="720" height="900"></div>';
     grade.appendChild(f);
   });
   var itens = [].slice.call(grade.children);
@@ -102,6 +128,7 @@
     itens.forEach(function (el) { el.classList.add('sai'); });
     v.forEach(function (el, k) { if (k < limite) el.classList.remove('sai'); });
     mais.hidden = v.length <= limite;
+    if (solto) solta();
     observar();
   }
   aplicar();
@@ -117,7 +144,7 @@
   var fls = d.getElementById('flashes');
   FLASH.forEach(function (p, i) {
     var f = d.createElement('figure'); f.className = 'fl rev'; f.dataset.d = i;
-    f.innerHTML = '<div class="ff"><img src="img/f/' + p.c + '.webp" alt="Flash ' + p.t + ', desenho de Vinicius Oliveira" width="720" height="1280"></div>' +
+    f.innerHTML = '<div class="ff"><img data-src="img/f/' + p.c + '.webp" decoding="async" alt="Flash ' + p.t + ', desenho de Vinicius Oliveira" width="720" height="1280"></div>' +
       '<figcaption><b>' + p.t + '</b><p>' + p.d + '</p><button class="bt bt-cor" type="button">Quero este</button></figcaption>';
     fls.appendChild(f);
   });
