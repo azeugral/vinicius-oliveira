@@ -2,7 +2,7 @@
   var d = document, WA = '351911059988';
   var reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------- hero: cada peça abre em close e afasta até inteira ---------- */
+  /* ---------- hero: painel de azulejo ---------- */
   var hero = d.getElementById('inicio');
   var OBRAS_H = [
     { n: 'p001s8', f: [.55, .34], z: 3.0, alt: 'Indígena de cocar num círculo vermelho tatuada no braço', a: ['Indígena de cocar', 'Old school colorido'], b: ['Braço', 'Traço forte e cor sólida'] },
@@ -14,79 +14,62 @@
     { n: 'p229s1', f: [.3, .5], z: 3.0, alt: 'Mulher de capacete num círculo vermelho tatuada no braço', a: ['Dama de capacete', 'Old school colorido'], b: ['Braço', 'Círculo vermelho'] },
     { n: 'p057s1', f: [.5, .38], z: 3.0, alt: 'Marinheira com leme tatuada no braço', a: ['Marinheira', 'Old school colorido'], b: ['Braço', 'Leme e corda'] }
   ];
-  /* rolagem: cada trecho traz a peça seguinte, do detalhe até inteira */
-  var N = OBRAS_H.length, jan = d.getElementById('qJanela'), ficha = d.getElementById('ficha');
-  var fT = ficha.querySelector('.f-t'), fS = ficha.querySelector('.f-s'), trilho = d.getElementById('trilho');
-  var alaE = d.getElementById('alaE'), alaD = d.getElementById('alaD'), imgs = [], minis = [];
-  OBRAS_H.forEach(function (o, k) {
-    var im = d.createElement('img'); im.src = 'img/h/' + o.n + '.webp'; im.alt = o.alt; im.width = 1200; im.height = 1500;
-    im.decoding = 'async'; im.style.transformOrigin = (o.f[0] * 100) + '% ' + (o.f[1] * 100) + '%';
-    if (k === 0) im.fetchPriority = 'high';
-    jan.appendChild(im); imgs.push(im);
-    var b = d.createElement('button'); b.type = 'button'; b.className = 'mini'; b.setAttribute('aria-label', 'Ver ' + o.a[0]);
-    b.innerHTML = '<img src="img/p/' + o.n + '.webp" alt="" width="720" height="900">';
-    b.addEventListener('click', function () { irPeca(k); });
-    (k < N / 2 ? alaE : alaD).appendChild(b); minis.push(b);
-  });
-  /* entrada simétrica: miniaturas de dentro para fora */
-  minis.forEach(function (b, k) {
-    var lado = k < N / 2 ? k : k - N / 2, col = lado % 2, lin = Math.floor(lado / 2);
-    var dentro = k < N / 2 ? col === 1 : col === 0;
-    if (matchMedia('(max-width:900px) and (min-height:501px)').matches) { var pos = k < N / 2 ? (N / 2 - 1 - k) : (k - N / 2); b.style.transitionDelay = (0.4 + pos * 0.07) + 's'; }
-    else b.style.transitionDelay = (0.4 + (dentro ? 0 : 0.12) + lin * 0.07) + 's';
-  });
-  /* nome: letras sobem do centro para as pontas */
+  /* painel de azulejo: 8x10 azulejos com duas faces; cada peça chega a cobalto, vira em onda do centro e coze até à cor */
+  var N = OBRAS_H.length, azul = d.getElementById('azul'), painel = d.getElementById('painel');
+  var ficha = d.getElementById('ficha'), brilho = d.getElementById('brilho'), C = 8, L = 10;
+  var mx = (C - 1) / 2, my = (L - 1) / 2, dmax = Math.sqrt(mx * mx + my * my), h = '';
+  for (var y = 0; y < L; y++) for (var x = 0; x < C; x++) {
+    var dd = Math.sqrt((x - mx) * (x - mx) + (y - my) * (y - my)) / dmax;
+    h += '<i class="t" style="--x:' + x + ';--y:' + y + ';--d:' + (dd * .38).toFixed(3) + '"><b class="f"><u class="az"></u><u class="cor"></u></b><b class="v"><u class="az"></u><u class="cor"></u></b></i>';
+  }
+  azul.innerHTML = h;
+  function poe(face, k) {
+    var n = OBRAS_H[k].n;
+    azul.style.setProperty('--az' + face, 'url(' + new URL('img/az/' + n + '.webp', location.href).href + ')');
+    azul.style.setProperty('--cor' + face, 'url(' + new URL('img/h/' + n + '.webp', location.href).href + ')');
+  }
+  function passa() { brilho.classList.remove('passa'); void brilho.offsetWidth; brilho.classList.add('passa'); }
+  function fichaDe(k) {
+    var o = OBRAS_H[k];
+    ficha.classList.add('troca');
+    setTimeout(function () { ficha.innerHTML = '<b>' + o.a[0] + '</b>Old school · ' + o.b[0]; ficha.classList.remove('troca'); }, 260);
+    painel.setAttribute('aria-label', o.alt);
+  }
+  /* nome: letras sobem do centro para as pontas enquanto a faixa se desenrola */
   var letras = d.getElementById('letras'), txt = letras.textContent, meio = (txt.length - 1) / 2;
   letras.textContent = '';
   txt.split('').forEach(function (ch, i) {
     var s = d.createElement('span'); s.className = 'l'; s.textContent = ch === ' ' ? ' ' : ch;
-    s.style.transitionDelay = (0.1 + Math.abs(i - meio) * 0.035) + 's'; letras.appendChild(s);
+    s.style.transitionDelay = (0.55 + Math.abs(i - meio) * 0.03) + 's'; letras.appendChild(s);
   });
-
-  function lim(v, a, b) { return v < a ? a : v > b ? b : v; }
-  function sai(t) { return 1 - Math.pow(1 - t, 3); }
-  var alvo = 0, cur = 0, intro = reduz ? 1 : 0, t0 = 0, ativa = -1, rodando = false, ZOOM = 1300;
-  function progresso() {
-    var tot = hero.offsetHeight - innerHeight; if (tot <= 0) return 0;
-    return lim(-hero.getBoundingClientRect().top / tot, 0, 1);
+  poe('F', 0);
+  var atual = 0, face = 'F', timer = 0, visivel = true;
+  OBRAS_H.forEach(function (o) { var a = new Image(); a.src = 'img/az/' + o.n + '.webp'; });
+  function proxima() {
+    var k = (atual + 1) % N, nova = face === 'F' ? 'V' : 'F';
+    hero.classList.add('ciclo');
+    azul.classList.add('seco' + nova, 'cru' + nova);
+    poe(nova, k);
+    void azul.offsetWidth;
+    azul.classList.remove('seco' + nova);
+    azul.classList.toggle('virado', nova === 'V');
+    fichaDe(k);
+    setTimeout(function () { azul.classList.remove('cru' + nova); }, 620);
+    setTimeout(passa, 1250);
+    atual = k; face = nova;
   }
-  function desenha(raw) {
-    var p = Math.min(1, raw / 0.92) * (N - 1), a = 0;
-    for (var k = 0; k < N; k++) {
-      var seg = k === 0 ? 1 : p - (k - 1), im = imgs[k], o = OBRAS_H[k];
-      if (seg <= 0) { if (im.style.opacity !== '0') im.style.opacity = '0'; continue; }
-      if (k > 0 && seg >= 0.45) a = k;
-      var e = k === 0 ? intro : lim(seg / 0.7, 0, 1);
-      var s = o.z - (o.z - 1) * sai(e);
-      im.style.opacity = k === 0 ? Math.min(1, intro * 5) : lim(seg / 0.22, 0, 1);
-      im.style.transform = 'translateZ(0) scale(' + s.toFixed(4) + ')';
-    }
-    trilho.style.transform = 'scaleX(' + raw.toFixed(4) + ')';
-    if (a !== ativa) {
-      ativa = a; var o2 = OBRAS_H[a];
-      minis.forEach(function (b, k) { b.classList.toggle('on', k === a); });
-      fT.classList.add('troca'); fS.classList.add('troca');
-      setTimeout(function () { fT.textContent = o2.a[0]; fS.textContent = o2.a[1] + ' · ' + o2.b[0]; fT.classList.remove('troca'); fS.classList.remove('troca'); }, 220);
-    }
-  }
-  function quadro(t) {
-    if (intro < 1) intro = lim((t - t0) / ZOOM, 0, 1);
-    cur += (alvo - cur) * 0.12;
-    if (Math.abs(alvo - cur) < 0.0004) cur = alvo;
-    desenha(cur);
-    if (cur !== alvo || intro < 1) requestAnimationFrame(quadro); else rodando = false;
-  }
-  function anda() { alvo = progresso(); if (!rodando) { rodando = true; requestAnimationFrame(quadro); } }
-  function irPeca(k) {
-    var tot = hero.offsetHeight - innerHeight;
-    if (reduz || tot <= 0) { alvo = cur = (k / (N - 1)) * 0.92; desenha(cur); return; }
-    scrollTo({ top: hero.offsetTop + (k / (N - 1)) * 0.92 * tot + 2, behavior: 'smooth' });
-  }
-  cur = alvo = progresso(); desenha(cur);
-  addEventListener('scroll', anda, { passive: true });
-  addEventListener('resize', anda);
+  function ciclo() { clearTimeout(timer); timer = setTimeout(function () { if (visivel && !d.hidden) proxima(); ciclo(); }, 5200); }
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { visivel = es[0].isIntersecting; }).observe(hero);
+  var cor0 = new Image(); cor0.src = 'img/h/' + OBRAS_H[0].n + '.webp';
   requestAnimationFrame(function () {
-    setTimeout(function () { hero.classList.add('pronto'); t0 = performance.now(); if (!reduz) anda(); }, 30);
+    setTimeout(function () {
+      hero.classList.add('pronto');
+      if (reduz) { azul.classList.remove('cruF'); return; }
+      setTimeout(function () { azul.classList.remove('cruF'); }, 560);
+      setTimeout(passa, 1150);
+      OBRAS_H.forEach(function (o) { var a = new Image(); a.src = 'img/h/' + o.n + '.webp'; });
+      ciclo();
+    }, 30);
   });
 
   /* ---------- topo e gaveta ---------- */
